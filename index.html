@@ -1,0 +1,282 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student Management System</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #eef2ff;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #4338ca;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px #0002;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        button {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            color: white;
+            margin: 4px;
+        }
+
+        .add {
+            background: #4f46e5;
+            width: 100%;
+        }
+
+        .edit {
+            background: #0891b2;
+        }
+
+        .delete {
+            background: #dc2626;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: center;
+        }
+
+        th {
+            background: #4f46e5;
+            color: white;
+        }
+
+        tr:nth-child(even) {
+            background: #f3f4f6;
+        }
+
+        h2 {
+            color: #4338ca;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Student Management System</h1>
+
+    <h2>Student Details</h2>
+
+    <input type="text" id="name" placeholder="Enter Student Name">
+
+    <input type="text" id="roll" placeholder="Enter Roll Number">
+
+    <input type="text" id="department" placeholder="Enter Department">
+
+    <input type="email" id="email" placeholder="Enter Email">
+
+    <input type="number" id="marks" placeholder="Enter Marks">
+
+    <button class="add" onclick="addStudent()">
+        Add Student
+    </button>
+
+    <h2>Student Records</h2>
+
+    <input type="text" id="search"
+    placeholder="Search Student..."
+    onkeyup="displayStudents()">
+
+    <table>
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Roll No</th>
+                <th>Department</th>
+                <th>Email</th>
+                <th>Marks</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+
+        <tbody id="studentList"></tbody>
+    </table>
+
+</div>
+
+<script>
+
+let students = JSON.parse(
+    localStorage.getItem("students")
+) || [];
+
+let editIndex = -1;
+
+function addStudent() {
+
+    let name = document.getElementById("name").value.trim();
+    let roll = document.getElementById("roll").value.trim();
+    let department = document.getElementById("department").value.trim();
+    let email = document.getElementById("email").value.trim();
+    let marks = document.getElementById("marks").value;
+
+    if (!name || !roll || !department || !email || marks === "") {
+        alert("Please fill all details!");
+        return;
+    }
+
+    if (Number(marks) < 0 || Number(marks) > 100) {
+        alert("Marks must be between 0 and 100");
+        return;
+    }
+
+    let student = {
+        name,
+        roll,
+        department,
+        email,
+        marks
+    };
+
+    if (editIndex === -1) {
+        if (students.some(s => s.roll === roll)) {
+            alert("Roll number already exists!");
+            return;
+        }
+        students.push(student);
+    } else {
+        if (students.some((s, i) =>
+            s.roll === roll && i !== editIndex)) {
+            alert("Roll number already exists!");
+            return;
+        }
+        students[editIndex] = student;
+        editIndex = -1;
+        document.querySelector(".add").innerText = "Add Student";
+    }
+
+    localStorage.setItem("students", JSON.stringify(students));
+
+    clearForm();
+    displayStudents();
+
+}
+
+function displayStudents() {
+
+    let list = document.getElementById("studentList");
+    let search = document.getElementById("search").value.toLowerCase();
+
+    list.innerHTML = "";
+
+    students.forEach((s, index) => {
+
+        if (
+            s.name.toLowerCase().includes(search) ||
+            s.roll.toLowerCase().includes(search)
+        ) {
+
+            let row = document.createElement("tr");
+
+            [s.name, s.roll, s.department, s.email, s.marks]
+            .forEach(value => {
+                let cell = document.createElement("td");
+                cell.textContent = value;
+                row.appendChild(cell);
+            });
+
+            let action = document.createElement("td");
+
+            let editBtn = document.createElement("button");
+            editBtn.innerText = "Edit";
+            editBtn.className = "edit";
+            editBtn.onclick = () => editStudent(index);
+
+            let deleteBtn = document.createElement("button");
+            deleteBtn.innerText = "Delete";
+            deleteBtn.className = "delete";
+            deleteBtn.onclick = () => deleteStudent(index);
+
+            action.appendChild(editBtn);
+            action.appendChild(deleteBtn);
+            row.appendChild(action);
+
+            list.appendChild(row);
+        }
+
+    });
+
+}
+
+function editStudent(index) {
+
+    let s = students[index];
+
+    document.getElementById("name").value = s.name;
+    document.getElementById("roll").value = s.roll;
+    document.getElementById("department").value = s.department;
+    document.getElementById("email").value = s.email;
+    document.getElementById("marks").value = s.marks;
+
+    editIndex = index;
+
+    document.querySelector(".add").innerText = "Update Student";
+
+}
+
+function deleteStudent(index) {
+
+    if (confirm("Are you sure you want to delete?")) {
+        students.splice(index, 1);
+
+        localStorage.setItem("students", JSON.stringify(students));
+
+        displayStudents();
+    }
+
+}
+
+function clearForm() {
+
+    document.getElementById("name").value = "";
+    document.getElementById("roll").value = "";
+    document.getElementById("department").value = "";
+    document.getElementById("email").value = "";
+    document.getElementById("marks").value = "";
+
+}
+
+displayStudents();
+
+</script>
+
+</body>
+</html>
